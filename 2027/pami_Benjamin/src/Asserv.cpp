@@ -115,7 +115,7 @@ void commande_asservie(cs consigne, Moteur* moteur_l, Moteur* moteur_r, pami* pa
 void blink_servo(Serv* servo, long temps_blink, int angle1, int angle2)
 {
     servo->blink(temps_blink, angle1, angle2);
-    delay(100);
+    delay(TEMPS_BLINK);
 }
 
 /*unsigned long Pami::bouger_servo_non_bloquant(int etape_d_appel, float angle, unsigned long oldtime)

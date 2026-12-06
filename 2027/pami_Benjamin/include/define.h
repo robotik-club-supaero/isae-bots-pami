@@ -7,39 +7,10 @@
 #ifndef DEFINE_H
 #define DEFINE_H
 
-/*
-ENCODEURS
-*/
-#define CLK_L 36 // C1 LEFT ENCODER
-#define DT_L 39  // C2 LEFT ENCODER
-
-#define CLK_R 34 // C1 RIGHT ENCODER
-#define DT_R 35  // C2 RIGHT ENCODER
-
-/*
-A tester avec print_vitesse ou print_encodeur pour que les vitesses soient positives et que le robot avance
-    Mais modifier le sens moteur change le sens encodeur
-    Mais modifier le sens encodeur ne change pas le sens moteur
-# Mention abominable
-*/
-#define INV_ENC_R 1 // Inversion du sens de rotation de l'encodeur gauche
-#define INV_MOT_R 0 // Inversion du sens de rotation du moteur gauche
-
-#define INV_ENC_L 0 // Inversion du sens de rotation de l'encodeur droit
-#define INV_MOT_L 1 // Inversion du sens de rotation du moteur gauche
-
 
 /*POMPE*/
-
 #define PIN_POMPE 17
 
-/*
-SERVO
-*/
-#define SERVPIN 18 // Broche du servo moteur sur D15
-#define ANGLE1 0   // Valeur en degrés comprises entre 0° et 180° max
-#define ANGLE2 180
-#define TEMPS_BLINK 1000 // Temps clignotement (ms).
 
 // Le coté est défini quand on est face à la scène.
 //  equipe = 1 : on est du coté gauche (jaune).
@@ -86,6 +57,5 @@ Paramètres de l'asservissement
 // Permet de numéroter les fonctions non-bloquantes pour les appeler dans l'ordre
 // C'est un extern pour pouvoir le partager à la classe ninja et au main.cpp
 // Il est remis à 0 dans le setup du main.
-extern int etape_globale;
 
 #endif

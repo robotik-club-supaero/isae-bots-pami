@@ -12,6 +12,14 @@
 #include <Arduino.h>
 #include <ESP32Servo.h>
 
+/*
+SERVO
+*/
+#define SERVPIN 18 // Broche du servo moteur sur D15
+#define ANGLE1 0   // Valeur en degrés comprises entre 0° et 180° max
+#define ANGLE2 180
+#define TEMPS_BLINK 100 // Temps clignotement (ms).
+
 class Serv
 {
 
