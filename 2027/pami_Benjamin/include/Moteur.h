@@ -9,6 +9,17 @@
 #ifndef MOTEUR_H
 #define MOTEUR_H
 
+/*
+MOTEURS
+*/
+#define EN_L 27  // M1 EN LEFT MOTEUR
+#define IN1_L 26 // M1 IN1 LEFT MOTEUR
+#define IN2_L 25 // M1 IN2 LEFT MOTEUR
+
+#define EN_R 33  // M2 EN RIGHT MOTEUR
+#define IN1_R 32 // M2 IN1 RIGHT MOTEUR
+#define IN2_R 14 // M2 IN2 RIGHT MOTEUR
+
 class Moteur
 {
 private:

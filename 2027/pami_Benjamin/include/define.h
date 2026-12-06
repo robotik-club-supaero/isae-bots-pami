@@ -8,17 +8,6 @@
 #define DEFINE_H
 
 /*
-MOTEURS
-*/
-#define EN_L 27  // M1 EN LEFT MOTEUR
-#define IN1_L 26 // M1 IN1 LEFT MOTEUR
-#define IN2_L 25 // M1 IN2 LEFT MOTEUR
-
-#define EN_R 33  // M2 EN RIGHT MOTEUR
-#define IN1_R 32 // M2 IN1 RIGHT MOTEUR
-#define IN2_R 14 // M2 IN2 RIGHT MOTEUR
-
-/*
 ENCODEURS
 */
 #define CLK_L 36 // C1 LEFT ENCODER
@@ -39,16 +28,6 @@ A tester avec print_vitesse ou print_encodeur pour que les vitesses soient posit
 #define INV_ENC_L 0 // Inversion du sens de rotation de l'encodeur droit
 #define INV_MOT_L 1 // Inversion du sens de rotation du moteur gauche
 
-/*
-SENSORS (IR, Ultrason, ect...)
-L'IR Sensor demande :
-    - PIN I2C SCL & SDA définits dessous
-    - Pin AVDD & IOVDD à 3.3V (pas de 5V)
-    - Pin LPn à 3.3V
-*/
-#define IR_SCL_PIN 22 // Ligne SCL de l'I2C du capteur ToF
-#define IR_SDA_PIN 21 // Ligne SDA de l'I2C du capteur ToF
-#define IR_LPN_PIN 0  // Ligne LPn du capteur ToF (pour le réveiller) - Branché au 3.3V direct c'est plus simple
 
 /*POMPE*/
 

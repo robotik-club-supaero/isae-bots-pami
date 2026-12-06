@@ -3,109 +3,75 @@
 #include <Irsensor.h>
 #include <define.h>
 
-#include <SparkFun_VL53L5CX_Library.h> //http://librarymanager/All#SparkFun_VL53L5CX
+float ir_measurment = 0;
 
-// Create an object for our VL53L5CX sensor
-Irsensor::Irsensor(int SDA_PIN, int SCL_PIN, int LPN_PIN)
-{
-    m_SDA_PIN = SDA_PIN;
-    m_SCL_PIN = SCL_PIN;
-    m_LPN_PIN = LPN_PIN;
-    dataReady = false;
+float ir_get_dist(float mes) {
+    // Returns calibrated distance in cm
+    return (mes-(ir_range_offset-IR_OFFSET_MES))/10.f;
 }
 
-// Interruption part
-void Irsensor::interruptRoutine()
-{ // Just set the flag that we have updated data and return from the ISR
-    dataReady = true;
+void ir_ISR() {
+    ir_data_ready = true;
 }
 
-void Irsensor::setup()
+void ir_sensor_setup()
 {
-    Serial.begin(115200);
-    delay(1000);
+    pinMode(IR_LPN_PIN, OUTPUT);
+    digitalWrite(IR_LPN_PIN, HIGH);
 
-    pinMode(m_LPN_PIN, OUTPUT);
-    digitalWrite(m_LPN_PIN, HIGH);
-    delay(50);
-
-    Wire.begin(m_SDA_PIN, m_SCL_PIN); // This resets I2C bus to 100kHz
+    Wire.begin(IR_SDA_PIN, IR_SCL_PIN); // This resets I2C bus to 100kHz
     Wire.setClock(500000);            // Sensor has max I2C freq of 1MHz
 
-    if (myImager.begin() == false)
+    ir_sensor.setTimeout(500);
+    if (!ir_sensor.init())
     {
         Serial.println(F("## FAILED : Sensor not found - check your wiring. Freezing ##"));
-        while (1)
-            ; // Infinite loop
+        while (1) {}
     }
 
-    myImager.setResolution(8 * 8); // Enable all 64 pads
+    // Serial.println("ToF initialized!");
+    attachInterrupt(digitalPinToInterrupt(IR_INT_PIN), ir_ISR, RISING);
+    ir_sensor.setMeasurementTimingBudget(200000);
 
-    imageResolution = myImager.getResolution(); // Query sensor for current resolution - either 4x4 or 8x8
-    imageWidth = sqrt(imageResolution);         // Calculate printing width
 
-    // SETUP la fréquence d'acquisition
-    // Using 4x4, min frequency is 1Hz and max is 60Hz
-    // Using 8x8, min frequency is 1Hz and max is 15Hz
-    bool response = myImager.setRangingFrequency(15); // une mesure toutes les 66ms
-    if (response == true)
-    {
-        int frequency = myImager.getRangingFrequency();
-        if (frequency > 0)
-        {
-            Serial.print("Ranging frequency set to ");
-            Serial.print(frequency);
-            Serial.println(" Hz.");
-        }
-        else
-            Serial.println(F("Error recovering ranging frequency."));
-    }
-    else
-    {
-        Serial.println(F("Cannot set ranging frequency requested. Freezing..."));
-        while (1)
-            ; // Infinite loop
-    }
+    // ir_sensor.setResolution(8 * 8); // Enable all 64 pads
 
-    myImager.startRanging();
+    // imageResolution = ir_sensor.getResolution(); // Query sensor for current resolution - either 4x4 or 8x8
+    // imageWidth = sqrt(imageResolution);         // Calculate printing width
+
+    ir_range_offset = (float)(ir_sensor.readRangeSingleMillimeters());
+    ir_set_ranging_mode(PREC_RANGING);
 }
 
-unsigned long Irsensor::loop(unsigned long oldtime)
+void ir_set_ranging_mode(int ranging_mode) {
+    ir_data_ready = false;  //prevents the ir_data_poll from trying to read while ranging has stopped
+    ir_sensor.stopContinuous();
+    if (ranging_mode==PREC_RANGING) {
+        ir_sensor.setMeasurementTimingBudget(200000);
+        // lower the return signal rate limit (default is 0.25 MCPS)
+        ir_sensor.setSignalRateLimit(0.1);
+        // increase laser pulse periods (defaults are 14 and 10 PCLKs)
+        ir_sensor.setVcselPulsePeriod(VL53L0X::VcselPeriodPreRange, 18);
+        ir_sensor.setVcselPulsePeriod(VL53L0X::VcselPeriodFinalRange, 14);
+    } else if (ranging_mode==FAST_RANGING) {
+        ir_sensor.setVcselPulsePeriod(VL53L0X::VcselPeriodPreRange, 14);
+        ir_sensor.setVcselPulsePeriod(VL53L0X::VcselPeriodFinalRange, 10);
+        ir_sensor.setSignalRateLimit(0.25);
+        ir_sensor.setMeasurementTimingBudget(20000);
+    }
+    else {
+        ir_sensor.setVcselPulsePeriod(VL53L0X::VcselPeriodPreRange, 14);
+        ir_sensor.setVcselPulsePeriod(VL53L0X::VcselPeriodFinalRange, 10);
+        ir_sensor.setSignalRateLimit(0.25);
+        ir_sensor.setMeasurementTimingBudget(200000);
+    }
+    ir_sensor.startContinuous();
+}
+
+
+float ir_data_poll()
 {
-    if (millis() - oldtime >= INTERVAL_ASSERV)
-    {
-
-        // Poll sensor for new data
-        if (myImager.isDataReady() == true)
-        {
-            if (myImager.getRangingData(&measurementData)) // Read distance data into array
-            {
-                // Recupère les distances de gauche à droite en faisant la moyenne vertical de chaque colonne (8x8) et enregistre dans la variable 'vision'
-                // Recupère le minimum au passage
-                int min_distance = -1;
-                for (int col = 0; col < 8; col++)
-                {
-                    int tot_tmp = 0;
-                    for (int line = 0; line < 8; line++)
-                    {
-                        tot_tmp += measurementData.distance_mm[line * 8 + col];
-                    }
-                    vision[col] = tot_tmp / 8;
-                    if (min_distance == -1 || vision[col] < min_distance)
-                    {
-                        min_distance = vision[col];
-                    }
-                }
-                ir_minimum_distance = min_distance;
-
-                // Serial.print("Minimum distance_centrale: ");
-                // Serial.println(measurementData.distance_mm[35]);
-            }
-        }
-        return millis();
-    }
-    else
-    {
-        return oldtime;
-    }
+    // Poll sensor for new data
+    if (ir_data_ready) {ir_measurment = ir_sensor.readRangeContinuousMillimeters();}
+    return ir_measurment;
 }

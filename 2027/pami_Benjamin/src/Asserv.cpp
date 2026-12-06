@@ -1,6 +1,8 @@
 #include "esp32-hal-gpio.h"
-#include <Pami.h>
+#include <Asserv.h>
 #include <define.h>
+
+
 
 void ISR_update() {
     /* But du gain proportionnel : faire une correction proportionnelle à l'erreur.
@@ -59,47 +61,21 @@ void ISR_update() {
     cmd_asserv.update = true;
 }
 
-
-
-Pami::Pami(Moteur *p_moteur_r, Moteur *p_moteur_l, Encodeur *p_encodeur_r, Encodeur *p_encodeur_l, Serv *p_servo, Irsensor *p_ir_sensor, cs* consignes)
-{
-    moteur_r = p_moteur_r;
-    moteur_l = p_moteur_l;
-    encodeur_r = p_encodeur_r;
-    encodeur_l = p_encodeur_l;
-    servo = p_servo;
-    ir_sensor = p_ir_sensor;
+void asserv_setup() {
     cmd_asserv.update = false;
-    consignes = consignes;
     timer_asrvsmt = timerBegin(0, 80, true);
     timerAttachInterrupt(timer_asrvsmt, &ISR_update, RISING);
     timerAlarmWrite(timer_asrvsmt, 1000*INTERVAL_ASSERV, true); // every t = INTERVAL_ASSERV ms : clock is 80MHz and scaler is 80 so t = INTERVAL_ASSERV * 1000 * 80 / 80_000_000
     timerAlarmEnable(timer_asrvsmt);
 }
 
-void Pami::loop() {
-    if (cmd_asserv.update) {
-        // --- Commande moteurs ---    
-        cmd_asserv.update = false;
-        moteur_l->set_speed(cmd_asserv.l);
-        moteur_r->set_speed(cmd_asserv.r);
-        // --- Mesures actuelles ---
-        cmd_asserv.ticks_l = encodeur_l->mesure();
-        cmd_asserv.ticks_r = encodeur_r->mesure();
-        Serial.print("ticks_l : ");
-        Serial.print(cmd_asserv.ticks_l);
-        Serial.print("\t ticks_r : ");
-        Serial.print(cmd_asserv.ticks_r);
-        // Serial.print("\tErreur : ");
-        // Serial.print(erreur);
-        // Serial.print("\tpwmL : ");
-        // Serial.print(pwmL);
-        // Serial.print("\tpwmR : ");
-        // Serial.println(pwmR);
-    }
 
-    // --- Condition d’arrêt en ticks ---   
-    if ((consigne.type == ASSERV_ADVANCE && 
+
+void commande_asservie(cs consigne, Moteur* moteur_l, Moteur* moteur_r, pami* pami) {
+    // TODO : mettre à jour la position estimée du pami donné en paramètre
+
+    // --- Condition d’arrêt en ticks ---  
+    while ((consigne.type == ASSERV_ADVANCE && 
         abs(consigne.consigne * GAIN_CM_TO_TICKS - cmd_asserv.ticks_l) < MARGE_ERREUR_TICKS && 
         abs(consigne.consigne * GAIN_CM_TO_TICKS - cmd_asserv.ticks_r) < MARGE_ERREUR_TICKS)
         ||
@@ -110,22 +86,39 @@ void Pami::loop() {
         (consigne.type==ASSERV_WAIT && consigne.consigne==0)
         )
     {
-        // ON RENTRE !!
-        moteur_l->set_speed(0);
-        moteur_r->set_speed(0);
-        encodeur_l->clear_count();
-        encodeur_r->clear_count();
-        etape_globale++;
-        consigne.consigne = consignes[etape_globale].consigne;
-        consigne.type = consignes[etape_globale].type;
-        cmd_asserv.ticks_l = cmd_asserv.ticks_r = 0;
-        ISR_update();
+        if (cmd_asserv.update) {
+            // --- Commande moteurs ---    
+            cmd_asserv.update = false;
+            moteur_l->set_speed(cmd_asserv.l);
+            moteur_r->set_speed(cmd_asserv.r);
+            // --- Mesures actuelles ---
+            Serial.print("ticks_l : ");
+            Serial.print(cmd_asserv.ticks_l);
+            Serial.print("\t ticks_r : ");
+            Serial.print(cmd_asserv.ticks_r);
+            // Serial.print("\tErreur : ");
+            // Serial.print(erreur);
+            // Serial.print("\tpwmL : ");
+            // Serial.print(pwmL);
+            // Serial.print("\tpwmR : ");
+            // Serial.println(pwmR);
+        }
     } 
+    // ON RENTRE !!
+    moteur_l->set_speed(0);
+    moteur_r->set_speed(0);
+    encodeur_l_clear_count();
+    encodeur_r_clear_count();
+    cmd_asserv.ticks_l = cmd_asserv.ticks_r = 0;
 }
 
+void blink_servo(Serv* servo, long temps_blink, int angle1, int angle2)
+{
+    servo->blink(temps_blink, angle1, angle2);
+    delay(100);
+}
 
-
-unsigned long Pami::bouger_servo_non_bloquant(int etape_d_appel, float angle, unsigned long oldtime)
+/*unsigned long Pami::bouger_servo_non_bloquant(int etape_d_appel, float angle, unsigned long oldtime)
 {
     if (etape_d_appel != etape_globale)
     {
@@ -156,9 +149,9 @@ unsigned long Pami::bouger_servo_non_bloquant(int etape_d_appel, float angle, un
 
         return millis(); // On renvoie le temps frais pour initialiser le cycle de l'étape d'après
     }
-}
+}*/
 
-unsigned long Pami::allumer_pompe(int etape_d_appel, unsigned long oldtime)
+/*unsigned long Pami::allumer_pompe(int etape_d_appel, unsigned long oldtime)
 {
     if (etape_d_appel != etape_globale)
     {
@@ -184,9 +177,9 @@ unsigned long Pami::allumer_pompe(int etape_d_appel, unsigned long oldtime)
 
         return millis();
     }
-}
+}*/
 
-unsigned long Pami::eteindre_pompe(int etape_d_appel, unsigned long oldtime)
+/*unsigned long Pami::eteindre_pompe(int etape_d_appel, unsigned long oldtime)
 {
     if (etape_d_appel != etape_globale)
     {
@@ -212,7 +205,7 @@ unsigned long Pami::eteindre_pompe(int etape_d_appel, unsigned long oldtime)
 
         return millis();
     }
-}
+}*/
 
 
 /*
@@ -388,35 +381,3 @@ Modes :
 /*
 Fonction pour bouger le servo entre deux angles en un temps donné
 */
-void Pami::blink_servo(long temps_blink, int angle1, int angle2)
-{
-    servo->blink(temps_blink, angle1, angle2);
-    delay(100);
-}
-
-/*
-En mm
-Fonction qui retourne la distance minimal au prochain obstacle détectée par le capteur infrarouge (ToF)
-*/
-double Pami::get_IR_distance(unsigned long oldtime)
-{
-    if (ir_sensor == nullptr)
-    {
-        Serial.println("Pas de capteur infrarouge");
-        return -1;
-    }
-    else
-    {
-        ir_sensor->loop(oldtime);
-        return ir_sensor->ir_minimum_distance;
-    }
-}
-
-void Pami::print_encodeur(unsigned long oldtime)
-{
-    if (millis() - oldtime > 250)
-    {
-        Serial.print("Encodeur gauche : " + String(encodeur_l->mesure()));
-        Serial.println(" | Encodeur droit : " + String(encodeur_r->mesure()));
-    }
-}

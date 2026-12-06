@@ -1,48 +1,52 @@
 #include <Wire.h>
 #include <Arduino.h>
-#include <SparkFun_VL53L5CX_Library.h>
+#include <VL53L0X.h>
 #ifndef IRSENSOR_H
 #define IRSENSOR_H
 
-class Irsensor
-{
+/*
+SENSORS (IR, Ultrason, ect...)
+L'IR Sensor demande :
+    - PIN I2C SCL & SDA définits dessous
+    - Pin AVDD & IOVDD à 3.3V (pas de 5V)
+    - Pin LPn à 3.3V
+*/
+#define IR_SCL_PIN 22 // Ligne SCL de l'I2C du capteur ToF
+#define IR_SDA_PIN 21 // Ligne SDA de l'I2C du capteur ToF
+#define IR_LPN_PIN 0  // Ligne LPn du capteur ToF (pour le réveiller) - Branché au 3.3V direct c'est plus simple
+#define IR_INT_PIN 1 // TODO : to define
+#define IR_OFFSET_MES 100   // initial theoretical measurment distance, use for offset calculation 
+//ranging modes 
+#define PREC_RANGING 0
+#define FAST_RANGING 1
+#define FAR_RANGING 2
 
-private:
-    int m_SCL_PIN;
-    int m_SDA_PIN;
-    int m_LPN_PIN;
-    long m_dt = 10;
 
-public:
-    SparkFun_VL53L5CX myImager;
-    VL53L5CX_ResultsData measurementData; // Result data class structure, 1356 byes of RAM
-    volatile bool dataReady = false;      // Goes true when interrupt fires
-    int imageResolution = 0;              // Used to pretty print output
-    int imageWidth = 0;                   // Used to pretty print output
+int ir_range_offset = 0;
+VL53L0X ir_sensor;
+volatile bool ir_data_ready = false;      // Goes true when interrupt fires
+extern float ir_measurment;
 
-    // Constructor
-    Irsensor(int SDA_PIN, int SCL_PIN, int LPN_PIN = 0);
+/**
+ * @brief Fonction d'interruption
+ * Raise le flag dataReady
+ */
+void ir_ISR();
 
-    int ir_minimum_distance = 1000; // Distance absolue que l'on récupère du capteur
-    int vision[8];                  // liste des 8 distances moyennes des capteurs de gauche à droite
-    long m_time;
+/**
+ * @brief Initialisation du capteur IR
+ * Si ne marche pas, affiche une erreur et s'arrête
+ */
+void ir_sensor_setup();
 
-    /**
-     * @brief Fonction d'interruption
-     * ne marche pas pour le moment
-     */
-    void interruptRoutine(); // TODO : A voir si on l'utilise ? la faire marcher si on a le temps
+/**
+ * @brief Boucle de lecture du capteur IR, met à jour la distance
+ */
+float ir_data_poll();
 
-    /**
-     * @brief Initialisation du capteur IR
-     * Si ne marche pas, affiche une erreur et s'arrête
-     */
-    void setup();
-
-    /**
-     * @brief Boucle de lecture du capteur IR, met à jour la distance
-     */
-    unsigned long loop(unsigned long oldtime);
-};
+/**
+ * @brief Met à jour le type de ranging fait : FAST_RANGING, PREC_RANGING, FAR_RANGING
+ */
+void ir_set_ranging_mode(int ranging_mode);
 
 #endif

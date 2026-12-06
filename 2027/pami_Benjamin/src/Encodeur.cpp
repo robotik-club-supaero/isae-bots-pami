@@ -1,35 +1,39 @@
 #include <Encodeur.h>
 
-Encodeur::Encodeur(int clk, int dt, bool inv)
+void encodeur_setup()
 {
-    m_clk = clk;
-    m_dt = dt;
-    m_inv = inv; //pour si le moteur 
+    print_time = millis();
+    encoder_l.attachHalfQuad(DT_L, CLK_L);
+    encoder_l.setCount(0); 
+    encoder_r.attachHalfQuad(DT_R, CLK_R);
+    encoder_r.setCount(0);
 }
 
-void Encodeur::setup()
+long encodeur_l_mesure()
 {
-    m_time = millis();
-    encoder.attachHalfQuad(m_dt, m_clk);
-    encoder.setCount(0);
+    return (INV_ENC_L == true) ? -encoder_l.getCount() : encoder_l.getCount();
 }
 
-long Encodeur::mesure()
+long encodeur_r_mesure()
 {
-    return (m_inv == true) ? -encoder.getCount() : encoder.getCount();
+    return (INV_ENC_R == true) ? -encoder_r.getCount() : encoder_r.getCount();
 }
 
-void Encodeur::clear_count()
-{
-    encoder.setCount(0); // Remet le compteur physique à zéro
+void encodeur_l_clear_count() {
+    encoder_l.setCount(0);
+}
+void encodeur_r_clear_count() {
+    encoder_r.setCount(0);
 }
 
-void Encodeur::loop()
+void encodeur_loop()
 {
-    if (millis() - m_time > 100)
+    if (millis() - print_time > 100)
     {
-        Serial.print("Encoder : ");
-        Serial.println(mesure()); // affiche la valeur du compteur de l'encodeur
-        m_time = millis();
+        Serial.print("Encodeur left : ");
+        Serial.println(encodeur_l_mesure()); // affiche la valeur du compteur de l'encodeur
+        Serial.print("Encodeur right : ");
+        Serial.println(encodeur_r_mesure()); // affiche la valeur du compteur de l'encodeur
+        print_time = millis();
     }
 }

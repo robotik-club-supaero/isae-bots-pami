@@ -1,44 +1,45 @@
 #include <ESP32Encoder.h>
 #include <Arduino.h>
+#include "define.h"
 
 #ifndef ENCODEUR_H
 #define ENCODEUR_H
 
-class Encodeur
-{
-private:
-    ESP32Encoder encoder;
-    int m_clk;   // Pin clock de l'encodeur
-    int m_dt;    // Pin dt de l'encodeur
-    bool m_inv;  // Inversion du sens de l'encodeur
-    long m_time; // temps rafraichissement mesure
+ESP32Encoder encoder_l;
+ESP32Encoder encoder_r;
 
-public:
-    /**
-     * @brief Constructeur
-     */
-    Encodeur(int clk, int dt, bool inv = false);
+long print_time;
 
-    /**
-     * @brief Initialisation de l'encodeur
-     */
-    void setup();
+/**
+ * @brief Initialisation de l'encodeur
+ */
+void encodeur_setup();
 
-    /**
-     * @brief Remet le compteur de l'encodeur à zéro
-     */
-    void clear_count();
+/**
+ * @brief Remet le compteur de l'encodeur à zéro
+ */
+void encodeur_l_clear_count();
 
-    /**
-     * @brief Boucle de l'encodeur, ne sert que pour tester l'encodeur
-     */
-    void loop();
+/**
+ * @brief Remet le compteur de l'encodeur à zéro
+ */
+void encodeur_r_clear_count();
 
-    /**
-     * @brief Mesure vitesse roue
-     * @return le nombre de tics de roue de l'encodeur
-     */
-    long mesure();
-};
+/**
+ * @brief Boucle de l'encodeur, ne sert que pour tester l'encodeur
+ */
+void encodeur_loop();
+
+/**
+ * @brief Mesure vitesse roue gauche
+ * @return le nombre de tics de roue de l'encodeur
+ */
+long encodeur_l_mesure();
+
+/**
+ * @brief Mesure vitesse roue droite
+ * @return le nombre de tics de roue de l'encodeur
+ */
+long encodeur_r_mesure();
 
 #endif
